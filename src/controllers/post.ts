@@ -1,13 +1,24 @@
 import { prisma } from "../connections/client";
 import { Request, Response } from "express";
 
-export const getPosts = async (req:Request, res:Response) => {
+export const getPosts = async (req:Request,res:Response) => {
+    const { sortBy, order, categoryId } = req.query
+    const filters: any = {}
+    if (categoryId) filters.categoryId = parseInt(categoryId as string)
+
     try {
-        const posts = await prisma.post.findMany()
-        res.status(200).json(posts)
+        const posts = await prisma.post.findMany({
+            where: filters,
+            orderBy: {
+                [sortBy as string]: order as "asc" || "desc"
+            },
+        });
+
+        const total = await prisma.post.count({ where: filters})
+        res.status(200).json({ total, data: posts })
     } catch (error) {
         res.status(500).json({
-            error: "Failed to fetch data"
+            error: "Failed to fetch datas"
         })
     }
 }
@@ -54,7 +65,7 @@ export const updatePost = async (req:Request, res:Response) => {
 
 export const createPost = async (req:Request, res:Response) => {
     try {
-        const { title, content, userId } = req.body
+        const { title, content, userId, categoryId } = req.body
         const parsedUserId = parseInt(userId, 10)
 
         if (!title || !content || !userId) {
@@ -77,7 +88,8 @@ export const createPost = async (req:Request, res:Response) => {
             data: {
                 title: title,
                 content: content,
-                userId: parsedUserId
+                userId: parsedUserId,
+                categoryId: categoryId
             }
         })
 
